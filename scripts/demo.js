@@ -108,7 +108,7 @@ async function main() {
   const pdf = (name) => path.join(SAMPLES, name);
 
   console.log("3. Parcours dans le navigateur");
-  const context = await browser.newContext({ viewport: { width: 1200, height: 820 }, deviceScaleFactor: 1.25, locale: "fr-FR" });
+  const context = await browser.newContext({ viewport: { width: 1200, height: 420 }, deviceScaleFactor: 1.25, locale: "fr-FR" });
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
