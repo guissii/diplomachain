@@ -166,7 +166,7 @@ export default function Verify({ params }) {
                 <dd>{date(result.d.issuedAt)}</dd>
                 <dt>Statut</dt>
                 <dd>{STATUS[result.status]}</dd>
-                {result.d.revokedAt > 0n && (
+                {result.status === 2 && (
                   <>
                     <dt>Motif</dt>
                     <dd>{REASON[Number(result.d.reason)]} ({date(result.d.revokedAt)})</dd>

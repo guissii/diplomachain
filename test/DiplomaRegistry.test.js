@@ -49,6 +49,12 @@ describe("DiplomaRegistry", () => {
       await expect(registry.removeIssuer(stranger.address)).to.be.revertedWithCustomError(registry, "NotIssuer");
     });
 
+    it("interdit de renoncer à l'administration", async () => {
+      const { registry, admin } = await loadFixture(fixture);
+      await expect(registry.renounceOwnership()).to.be.revertedWithCustomError(registry, "RenounceDisabled");
+      expect(await registry.owner()).to.equal(admin.address);
+    });
+
     it("transfère l'administration en deux étapes", async () => {
       const { registry, admin, stranger } = await loadFixture(fixture);
       await registry.transferOwnership(stranger.address);
@@ -217,6 +223,24 @@ describe("DiplomaRegistry", () => {
       await registry.addIssuer(ensa2.address, 1);
       await issue("faux", ensa2);
       await registry.connect(ensa2).revokeDiploma(1, Reason.Error);
+    });
+
+    it("annule les révocations faites avec la clé volée", async () => {
+      const { registry, ensa, ensa2, issue } = await loadFixture(fixture);
+      await issue("a");
+      await issue("b");
+      await registry.connect(ensa).revokeDiploma(2, Reason.Fraud); // légitime, avant le vol
+      await time.increase(3600);
+      const theft = await time.latest();
+      await time.increase(10);
+      await registry.connect(ensa).revokeDiploma(1, Reason.Fraud); // par le voleur
+      await registry.reportCompromised(ensa.address, theft);
+      expect(await registry.statusOf(1)).to.equal(Status.Valid);
+      expect(await registry.statusOf(2)).to.equal(Status.Revoked);
+      // La nouvelle clé peut toujours révoquer réellement le diplôme.
+      await registry.addIssuer(ensa2.address, 1);
+      await registry.connect(ensa2).revokeDiploma(1, Reason.Plagiarism);
+      expect(await registry.statusOf(1)).to.equal(Status.Revoked);
     });
 
     it("valide la date de compromission", async () => {

@@ -152,7 +152,7 @@ export default function Institution({ wallet }) {
               <td>{date(row.d.issuedAt)}</td>
               <td><span className={`badge s${row.status}`}>{STATUS[row.status]}</span></td>
               <td className="actions">
-                {row.d.revokedAt === 0n && (
+                {row.status !== 2 && (
                   <>
                     <select aria-label="Motif" value={reasons[row.id] || 1} onChange={(e) => setReasons({ ...reasons, [row.id]: e.target.value })}>
                       {REASON.slice(1).map((r, i) => <option key={r} value={i + 1}>{r}</option>)}

@@ -79,6 +79,8 @@ contract DiplomaRegistry is Ownable2Step, Pausable, EIP712 {
     mapping(address => uint256[]) private _studentDiplomas;
     /// @dev Institution au moment de l'émission : survit à la rotation des clés.
     mapping(uint256 => uint256) public diplomaInstitution;
+    /// @notice Auteur de la révocation : permet d'annuler celles faites avec une clé volée.
+    mapping(uint256 => address) public revokedBy;
 
     // ---------------------------------------------------------------- Événements
 
@@ -113,6 +115,7 @@ contract DiplomaRegistry is Ownable2Step, Pausable, EIP712 {
     error BadBatchSize(uint256 size);
     error SignatureExpired();
     error InvalidDate();
+    error RenounceDisabled();
 
     // ---------------------------------------------------------------- Construction
 
@@ -166,6 +169,11 @@ contract DiplomaRegistry is Ownable2Step, Pausable, EIP712 {
 
     function unpause() external onlyOwner {
         _unpause();
+    }
+
+    /// @dev Sans administrateur, plus aucune rotation de clé ne serait possible.
+    function renounceOwnership() public view override onlyOwner {
+        revert RenounceDisabled();
     }
 
     // ---------------------------------------------------------------- Émission
@@ -268,13 +276,14 @@ contract DiplomaRegistry is Ownable2Step, Pausable, EIP712 {
     function revokeDiploma(uint256 id, Reason reason) external {
         Diploma storage d = _diplomas[id];
         if (d.issuer == address(0)) revert UnknownDiploma(id);
-        if (d.revokedAt != 0) revert AlreadyRevoked(id);
+        if (_revocationStands(id)) revert AlreadyRevoked(id);
         if (reason == Reason.None) revert ReasonRequired();
         if (institutionOf[msg.sender] != diplomaInstitution[id] && msg.sender != owner()) {
             revert NotAllowedToRevoke(msg.sender);
         }
         d.reason = reason;
         d.revokedAt = uint64(block.timestamp);
+        revokedBy[id] = msg.sender;
         emit Revoked(id, msg.sender, reason);
     }
 
@@ -284,10 +293,18 @@ contract DiplomaRegistry is Ownable2Step, Pausable, EIP712 {
         Diploma storage d = _diplomas[id];
         address issuer = d.issuer;
         if (issuer == address(0)) return Status.Unknown;
-        if (d.revokedAt != 0) return Status.Revoked;
+        if (_revocationStands(id)) return Status.Revoked;
         uint64 since = compromisedSince[issuer];
         if (since != 0 && d.issuedAt >= since) return Status.Compromised;
         return Status.Valid;
+    }
+
+    /// @dev Une révocation signée par une clé après son vol est ignorée.
+    function _revocationStands(uint256 id) private view returns (bool) {
+        uint64 revokedAt = _diplomas[id].revokedAt;
+        if (revokedAt == 0) return false;
+        uint64 since = compromisedSince[revokedBy[id]];
+        return since == 0 || revokedAt < since;
     }
 
     /**
