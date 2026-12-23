@@ -1,8 +1,7 @@
-// Génère le rapport, le dossier de conception (J1) et la présentation :  node docs/build.js
+// Génère le rapport et le dossier de conception (J1) :  node docs/build.js
 const fs = require("fs");
 const path = require("path");
 const d = require("docx");
-const Pptx = require("pptxgenjs");
 const { chromium } = require("playwright-core");
 
 const DOCS = __dirname;
@@ -402,54 +401,8 @@ async function design() {
   ], "Dossier de conception");
 }
 
-/* ------------------------------------------------------------ Présentation (15 min) */
-async function slides() {
-  const p = new Pptx();
-  p.layout = "LAYOUT_WIDE";
-  const base = (title, notes) => {
-    const s = p.addSlide();
-    s.background = { color: "FFFFFF" };
-    s.addShape("rect", { x: 0, y: 0, w: 13.33, h: 1.05, fill: { color: "0F1E3D" } });
-    s.addText(title, { x: 0.5, y: 0.15, w: 12.3, h: 0.75, fontSize: 28, bold: true, color: "FFFFFF" });
-    s.addNotes(notes);
-    return s;
-  };
-  const bullets = (title, items, notes) =>
-    base(title, notes).addText(items.map((t) => ({ text: t, options: { bullet: true, breakLine: true } })), { x: 0.7, y: 1.4, w: 12, h: 5.6, fontSize: 24, color: "16233A", valign: "top", paraSpaceAfter: 16 });
-  const picture = (title, file, notes) => {
-    const { w, h } = size(shot(file));
-    const scale = Math.min(12.3 / w, 6 / h);
-    base(title, notes).addImage({ path: shot(file), x: (13.33 - w * scale) / 2, y: 1.25, w: w * scale, h: h * scale });
-  };
-
-  const first = p.addSlide();
-  first.background = { color: "0F1E3D" };
-  first.addText("DiplomaChain", { x: 0.8, y: 1.6, w: 11.7, h: 1.2, fontSize: 54, bold: true, color: "FFFFFF" });
-  first.addText("Émission et vérification de diplômes sur blockchain", { x: 0.8, y: 2.9, w: 11.7, h: 0.7, fontSize: 26, color: "C7D2FE" });
-  first.addText(`${MEMBERS.join(" · ")}\nEncadrant : Pr. Said Hraoui — ENSA de Fès`, { x: 0.8, y: 5, w: 11.7, h: 1.2, fontSize: 18, color: "FFFFFF" });
-  first.addNotes("Présenter l'équipe et annoncer le plan. (30 s)");
-
-  bullets("Problème et objectif", ["La fraude aux diplômes pénalise écoles, employeurs et diplômés", "La vérification actuelle est lente et manuelle", "Objectif : vérifier en quelques secondes, sans contacter l'école", "Contrainte : aucune donnée personnelle en clair on-chain"], "1 min.");
-  bullets("Acteurs", ["Administrateur : autorise les clés émettrices", "Institution : émet et révoque", "Étudiant : consulte et partage par QR code", "Vérificateur : contrôle sans compte ni wallet"], "1 min.");
-  picture("Architecture hybride", "architecture.png", "Suivre les flèches : hachage local, stockage off-chain, ancrage, lecture. (1 min 30)");
-  bullets("On-chain ou off-chain ?", ["On-chain : SHA-256, adresses, dates, statut, URI aléatoire", "Off-chain : PDF, nom, intitulé, année, mention", "Accès off-chain par signature du wallet", "Effacement possible ; l'empreinte reste (pseudonyme)"], "Expliquer la tension RGPD / immuabilité. (1 min 30)");
-  bullets("Le contrat DiplomaRegistry", ["issueDiploma, issueBatch (≤ 50), issueDiplomaBySig", "revokeDiploma : erreur, fraude, plagiat", "verify : validité, émetteur, date, statut", "Ownable2Step, Pausable, EIP-712 (OpenZeppelin)", "Structure compactée sur 4 slots"], "1 min 30.");
-  picture("Émission", "04-emission-reussie.png", "Démo en direct si possible. (1 min)");
-  picture("Étudiant : QR code", "06-espace-etudiant-qr.png", "30 s.");
-  picture("Vérification : authentique", "07-verification-valide.png", "30 s.");
-  picture("Vérification : falsifié", "08-verification-falsifie.png", "Seule la mention a changé. (30 s)");
-  picture("Vérification : révoqué", "12-verification-revoque.png", "30 s.");
-  bullets("Si la clé de l'école est volée", ["reportCompromised(clé, date du vol)", "Émissions postérieures : invalides", "Révocations postérieures : ignorées", "Nouvelle clé pour la même institution, puis réémission"], "1 min 30.");
-  bullets("Sécurité", ["Contrôle d'accès sur chaque écriture", "Aucun appel externe : pas de réentrance", "Entrées validées, signatures avec nonce et échéance", "2 failles trouvées en revue, corrigées et testées", "Limite : administrateur unique → multisig"], "1 min 30.");
-  picture("25 tests — 100 % des fonctions", "t03-couverture.png", "45 s.");
-  bullets("Limites et conclusion", ["Démonstration en réseau local ; Sepolia à faire", "Lot et méta-transactions non exposés dans la dApp", "Perspectives : Merkle, multisig, Verifiable Credentials", "F1 à F9 réalisées"], "Conclure et ouvrir aux questions. (45 s)");
-  await p.writeFile({ fileName: path.join(DOCS, "Soutenance_DiplomaChain.pptx") });
-  console.log("écrit Soutenance_DiplomaChain.pptx");
-}
-
 (async () => {
   await diagram();
   await report();
   await design();
-  await slides();
 })();

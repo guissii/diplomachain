@@ -72,4 +72,4 @@ Définir ensuite `VITE_RPC_URL` (dApp, fichier `web/.env`) et `RPC_URL` (serveur
 | `docs/` | Rapport, dossier J1, présentation, guide de soutenance |
 
 ## Documents
-`node docs/build.js` régénère rapport et présentation (les noms des membres sont en tête de ce fichier). `docs/topdf.ps1` produit les PDF avec Microsoft Word.
+`node docs/build.js` régénère le rapport et `node docs/slides.js` la présentation (les noms des membres sont dans ces deux fichiers). `docs/topdf.ps1` produit les PDF avec Microsoft Word.
