@@ -69,7 +69,10 @@ Définir ensuite `VITE_RPC_URL` (dApp, fichier `web/.env`) et `RPC_URL` (serveur
 | `scripts/` | Déploiement et démonstration |
 | `server/` | Stockage off-chain |
 | `web/` | dApp React |
-| `docs/` | Rapport, dossier J1, présentation, guide de soutenance |
+| `docs/` | Rapport, dossier J1, présentation |
 
 ## Documents
-`node docs/build.js` régénère le rapport et `node docs/slides.js` la présentation (les noms des membres sont dans ces deux fichiers). `docs/topdf.ps1` produit les PDF avec Microsoft Word.
+Dans `docs/` : dossier de conception (J1), rapport technique et présentation de soutenance.
+
+## Auteur
+GUISSI Mohammed, filière GSCSI, ENSA de Fès (2026–2027). Encadrant : Pr. Said Hraoui.
